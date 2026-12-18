@@ -1,114 +1,62 @@
 # PramanaGST
 
-# Intelligent GST Reconciliation & Risk Intelligence Platform
-### Solving Tax Compliance with Graph AI and Multi-Hop Traversal
+**Follow a GST claim from an invoice to the evidence behind a mismatch.** PramanaGST reconciles invoices and returns, then uses a transaction graph to show where records disagree and which vendors participate in trading cycles.
 
-## 📌 Project Overview
-**Intelligent GST Reconciliation** is a relationship-validation engine built to solve the systemic failures of traditional tabular tax matching. This platform treats GST data as a complex web of multi-hop dependencies across taxpayers, invoices, returns, and payments.
+Built by **Team Pramana** during the 24-hour ACM KLH HackWithAI event.
 
-By utilizing **Knowledge Graphs**, the system moves beyond simple 1-to-1 matching to detect complex fraud patterns like **Circular Trading** and **Ghost Billing**, providing explainable audit trails for tax authorities.
+## Try a reconciliation
 
----
+The [seeded generator](scripts/dataset_generator.py) creates the local CSV files used in CI. Run it before launching the API or running the full suite on a fresh checkout. The local example uses synthetic data and works without a Neo4j server.
 
-## 🏛 System Architecture
-This platform follows a fixed seven-layer architecture to ensure semantic depth and logical rigor:
+From the repository root, use Python 3.12 in a fresh virtual environment.
 
-1.  **Data Ingestion Layer**: Validates and normalizes heterogeneous GST datasets (GSTR-1, GSTR-3B, E-Way Bills).
-2.  **Knowledge Graph Construction**: Converts normalized records into a network of nodes and relationships using Neo4j.
-3.  **Reconciliation Engine**: Performs multi-hop traversal to validate invoice-to-tax-payment chains.
-4.  **Risk AI Layer**: Combines rule scoring with Graph Analytics (NetworkX) and ML (XGBoost) for compliance risk estimation.
-5.  **Explainability Layer**: Uses LLM APIs to generate human-readable reasoning for every flagged mismatch.
-6.  **API Layer**: Exposes structured intelligence outputs via RESTful FastAPI endpoints.
-7.  **Dashboard**: Provides real-time risk visualization using React and `react-force-graph`.
-
----
-
-## 💻 Tech Stack
-| Component | Technology |
-| :--- | :--- |
-| **Backend** | Python, FastAPI, Pandas, NumPy, Pydantic |
-| **Knowledge Graph** | Neo4j, neo4j-python-driver, NetworkX |
-| **AI/ML** | scikit-learn, XGBoost, LLM API (Explainability) |
-| **Frontend** | React + Vite, TailwindCSS, shadcn/ui |
-| **Visualization** | react-force-graph, Recharts, Lucide-React |
-
----
-
-## 🕸 Knowledge Graph Modeling
-The system is built on the principle that **"Data must become relationships before intelligence can be applied"**.
-
-- **Nodes**: `Taxpayer (GSTIN)`, `Invoice`, `Return (GSTR-1/3B)`, `Payment`, `IRN`, `EWayBill`.
-- **Relationships**: 
-    - `ISSUED_BY`: Links an Invoice to a Seller.
-    - `CLAIMED_BY`: Links an Invoice to a Buyer.
-    - `REPORTED_IN`: Links an Invoice to a GSTR-1 filing.
-    - `PAID_TAX_IN`: Links a Return to a GSTR-3B payment node.
-
-
-
----
-
-## 🚀 Key Features
-- **Multi-Hop Reconciliation**: Validates the entire chain from Invoice issuance to actual tax payment.
-- **Vendor Risk Scoring**: Dynamically calculates compliance scores based on a vendor's historical "broken paths" in the graph.
-- **Circular Trade Detection**: Identifies shell company loops (A → B → C → A) designed to inflate Input Tax Credit (ITC).
-- **Explainable Audit Trails**: Provides natural language justifications for why a specific ITC claim was denied.
-
----
-
-## 🛠 Installation & Setup
-
-### Prerequisites
-- Python 3.12+
-- Node.js 22+ & npm
-- Neo4j 5 (optional — the API runs offline from the seeded CSV batch by default)
-
-### Backend setup (local dev, from the repo root)
-```bash
-pip install -r requirements-dev.txt
-uvicorn backend.api.main:app --reload
+```sh
+python -m pip install -r requirements-dev.txt
+python scripts/dataset_generator.py
+python -m pytest -q tests/test_reconciliation.py tests/test_demo_scenarios.py
+python -m uvicorn backend.api.main:app --reload
 ```
 
-### Frontend setup (from `frontend/`)
-```bash
+Open [the local API docs](http://127.0.0.1:8000/docs). The [reconciliation tests](tests/test_reconciliation.py) check **91 claims, 79 matches and 12 mismatches**. Each result carries a four-step evidence path, so you can inspect the records behind it.
+
+## How a claim becomes a finding
+
+```mermaid
+flowchart LR
+  A[CSV records] --> B[Validate and normalize]
+  B --> C[Transaction graph]
+  C --> D[Reconcile claims]
+  C --> E[Find cycles]
+  D --> F[Vendor score and evidence]
+  E --> F
+  F --> G[API and dashboard]
+```
+
+| Question | Implementation |
+| --- | --- |
+| Which records can enter the graph? | [Ingestion and validation](backend/ingestion/ingest_service.py) |
+| How do records connect? | [Graph projection](backend/graph/builder/projection.py) |
+| Where does an amount diverge? | [Decimal matching and evidence paths](backend/reconciliation/engine/matcher.py) |
+| Which signals contribute to the score? | [Vendor risk rules](backend/risk_ai/models/vendor_risk.py) |
+
+### Inspect a vendor with three signals
+
+The [seven-vendor scenario](tests/test_demo_scenarios.py) is a separate synthetic fixture. One vendor scores **65.5** because of an invoice mismatch, a tax shortfall and membership in a cycle. The test checks all three reasons alongside the score. These signals help a reviewer decide which records to investigate.
+
+## Run the dashboard
+
+With Node.js 22 and npm installed, leave the API running and open a second terminal.
+
+```sh
+cd frontend
 npm ci
-npm run dev     # vite dev server on :5173 (API at http://localhost:8000)
-npm run lint    # oxlint
-npm run build   # production bundle into dist/
+npm run dev
 ```
 
-### Backend tests
-```bash
-python -m pytest -q
-```
+Open [the dashboard](http://localhost:5173/). Use `npm run lint` and `npm run build` to check the frontend. From the repository root, use `python -m pytest -q` for the full backend suite.
 
-### Production / containerized run
-Copy `.env.example` to `.env`, set at least `PRAMANAGST_API_KEY`, then:
-```bash
-docker compose up --build
-```
-API on `:8000`, dashboard on `:8080` (same-origin `/api` proxy).
-See `docs/deployment.md` for the full deployment plan, environment reference,
-and staging checklist.
+## Container setup
 
+Copy `.env.example` to `.env` and set `PRAMANAGST_API_KEY` before running `docker compose up --build`. The API listens on port 8000. The dashboard listens on port 8080 and proxies `/api` to the backend.
 
-
-It uses the FastAPI + Neo4j + React stack and aligns with the goals of ACM KLH HackWithAI.
-
-
-
-
-
-
-👥 Team & Hackathon
-
-Event: ACM KLH HackWithAI 
-
-Domain: FinTech / GovTech / Graph AI
-
-
-Duration: 24-Hour Sprint 
-
-Developed by: Team Pramana 
-
-Built with a graph-first philosophy for the next generation of tax intelligence.
+[Deployment guide](docs/deployment.md) · [CI workflow](.github/workflows/ci.yml)

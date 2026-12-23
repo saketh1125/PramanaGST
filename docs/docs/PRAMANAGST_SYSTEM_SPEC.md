@@ -173,8 +173,8 @@ Datasets MUST allow deterministic creation of these edges.
 1. Taxpayers
 2. Invoices
 3. Returns
-4. Payments
-5. ITC Claims
+4. ITC Claims
+5. Payments
 6. IRNs
 
 Datasets are relationship-consistent, not random.

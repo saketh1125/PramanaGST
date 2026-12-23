@@ -3,9 +3,9 @@
 To prevent memory crashes during large file ingestion, data is emitted to Contract 1 in chunks.
 
 ## File Naming Convention
-Normalized outputs are saved in `backend/ingestion/dataset/generated_data/` as NDJSON (Newline Delimited JSON).
+`IngestService.process_to_file()` saves the normalized batch as a single JSON file. It uses the supplied output path or defaults to `batches/latest_batch.json` relative to the dataset directory's parent.
 
-`{entity_name}_batch_{timestamp}_{process_id}.ndjson`
+`batches/latest_batch.json` (default)
 
 ## Example Chunk
 `invoice_batch_1710000000_p1.ndjson`

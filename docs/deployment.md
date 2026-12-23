@@ -17,7 +17,7 @@ in-memory NetworkX. Do not add a database the application does not use.
 
 - Single uvicorn worker is intentional: `_Analytics` is a process-wide lazy
   snapshot. Multi-worker is acceptable (each worker builds its own snapshot)
-  but responses may differ briefly after `POST /ingest` until all workers
+  but responses may differ briefly after `POST /api/v1/ingest` until all workers
   rebuild; prefer 1 worker unless load-tested.
 - Frontend is static hosting compatible (any CDN/static host works) as long
   as `/api/*` is proxied to the API, or `VITE_API_URL` is baked to the API

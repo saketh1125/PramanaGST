@@ -22,7 +22,9 @@ RETURN inv, supplier "High Risk: Invoice reported but tax unpaid"
 
 **Example: Ghost Invoices (Fraud Risk)**
 ```cypher
-MATCH (buyer:Taxpayer)-[:RECEIVED]->(inv:Invoice)
-WHERE NOT ()-[:SUPPLIED]->(inv)
-RETURN inv "Critical Risk: Ghost seller detected"
+MATCH (inv:Invoice)-[:CLAIMED_IN]->()
+WHERE NOT EXISTS {
+  MATCH (inv)-[:REPORTED_IN]->({returnType: 'GSTR1'})
+}
+RETURN inv
 ```
